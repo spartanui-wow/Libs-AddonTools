@@ -513,12 +513,16 @@ do
 end
 
 local events = {}
+-- Patch 12.2.0 dropped this event, and registering an unknown one stops the whole file from loading
+local hasLuaWarning = not (C_EventUtils and C_EventUtils.IsEventValid) or C_EventUtils.IsEventValid("LUA_WARNING")
 do
 	local frame = CreateFrame("Frame")
 	frame:SetScript("OnEvent", function(_, event, ...) events[event](events, event, ...) end)
 	frame:RegisterEvent("ADDON_ACTION_BLOCKED")
 	frame:RegisterEvent("ADDON_ACTION_FORBIDDEN")
-	frame:RegisterEvent("LUA_WARNING")
+	if hasLuaWarning then
+		frame:RegisterEvent("LUA_WARNING")
+	end
 	local function noop() end -- Prevent abusive addons
 	frame.RegisterEvent = noop
 	frame.UnregisterEvent = noop
@@ -544,7 +548,9 @@ function events:LUA_WARNING(_, warningText)
 	warningText = "LUA_WARNING: " .. warningText
 	grabError(warningText, true)
 end
-ScriptErrorsFrame:UnregisterEvent("LUA_WARNING")
+if hasLuaWarning then
+	ScriptErrorsFrame:UnregisterEvent("LUA_WARNING")
+end
 
 real_seterrorhandler(grabError)
 function seterrorhandler() end
